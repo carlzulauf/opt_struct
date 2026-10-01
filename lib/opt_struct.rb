@@ -1,3 +1,4 @@
+require "opt_struct/initializer"
 require "opt_struct/class_methods"
 require "opt_struct/module_methods"
 require "opt_struct/instance_methods"
@@ -14,7 +15,7 @@ module OptStruct
   # list of class instance variables defined/tracked by opt_struct
   CLASS_IVARS = %i[
     @defined_keys @required_keys @expected_arguments @defaults
-    @_callbacks @_opt_structs
+    @_callbacks @_opt_structs @_opt_ivars
   ]
 
   # Default value object allows us to distinguish unspecified defaults from nil
@@ -33,8 +34,8 @@ module OptStruct
     if target.is_a?(Class)
       target.instance_exec do
         extend ClassMethods
-        attr_reader :options
         include InstanceMethods
+        _opt_install_initializer
       end
       structs.each do |s_args, s_defaults, s_callback|
         target.expect_arguments *s_args if s_args.any?
