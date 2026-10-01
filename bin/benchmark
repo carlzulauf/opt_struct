@@ -7,15 +7,27 @@ require "bundler/inline"
 
 gemfile do
   source "https://rubygems.org"
+  gem "activemodel"
+  gem "attr_extras"
   gem "benchmark-ips"
+  gem "dry-initializer"
+  gem "dry-struct"
+  gem "hashie"
   gem "initable"
+  gem "literal"
   gem "opt_struct", path: ".."
   gem "ostruct"
+  gem "smart_init"
 end
 
 Warning[:performance] = false
 
+require "active_model"
 require "ostruct"
+
+module Types
+  include Dry.Types()
+end
 
 DataDemo = Data.define :a, :b, :c, :d, :e
 StructDemo = Struct.new :a, :b, :c, :d, :e
@@ -34,6 +46,22 @@ end
 
 InitableKeyDemo = Class.new { include Initable[%i[key a], %i[key b], %i[key c], %i[key d], %i[key e]] }
 InitablePosDemo = Class.new { include Initable[%i[req a], %i[req b], %i[req c], %i[req d], %i[req e]] }
+DryInitializerKeyDemo = Class.new { extend Dry::Initializer; %i[a b c d e].each { option it } }
+DryInitializerPosDemo = Class.new { extend Dry::Initializer; %i[a b c d e].each { param it } }
+DryStructDemo = Class.new(Dry::Struct) { %i[a b c d e].each { attribute it, Types::Any } }
+HashieDashDemo = Class.new(Hashie::Dash) { %i[a b c d e].each { property it } }
+AttrExtrasKeyDemo = Class.new { attr_initialize %i[a b c d e]; attr_reader :a, :b, :c, :d, :e }
+AttrExtrasPosDemo = Class.new { attr_initialize :a, :b, :c, :d, :e; attr_reader :a, :b, :c, :d, :e }
+SmartInitKeyDemo = Class.new { extend SmartInit; initialize_with :a, :b, :c, :d, :e, public_readers: true }
+LiteralDataDemo = Class.new(Literal::Data) { %i[a b c d e].each { prop it, _Any } }
+LiteralKeyDemo = Class.new { extend Literal::Properties; %i[a b c d e].each { prop it, _Any, reader: :public } }
+LiteralPosDemo = Class.new { extend Literal::Properties; %i[a b c d e].each { prop it, _Any, :positional, reader: :public } }
+ActiveModelDemo = Class.new do
+  include ActiveModel::API
+  include ActiveModel::Attributes
+
+  %i[a b c d e].each { attribute it }
+end
 OptStructKeyDemo = OptStruct.new a: nil, b: nil, c: nil, d: nil, e: nil
 OptStructPosDemo = OptStruct.new :a, :b, :c, :d, :e
 
@@ -49,6 +77,17 @@ Benchmark.ips do |benchmark|
   benchmark.report("Class") { ClassDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
   benchmark.report("InitableKey") { InitableKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
   benchmark.report("InitablePos") { InitablePosDemo.new 1, 2, 3, 4, 5 }
+  benchmark.report("DryInitializerKey") { DryInitializerKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("DryInitializerPos") { DryInitializerPosDemo.new 1, 2, 3, 4, 5 }
+  benchmark.report("DryStruct") { DryStructDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("HashieDash") { HashieDashDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("AttrExtrasKey") { AttrExtrasKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("AttrExtrasPos") { AttrExtrasPosDemo.new 1, 2, 3, 4, 5 }
+  benchmark.report("SmartInitKey") { SmartInitKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("LiteralData") { LiteralDataDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("LiteralKey") { LiteralKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("LiteralPos") { LiteralPosDemo.new 1, 2, 3, 4, 5 }
+  benchmark.report("ActiveModel") { ActiveModelDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
   benchmark.report("OptStructKey") { OptStructKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
   benchmark.report("OptStructPos") { OptStructPosDemo.new 1, 2, 3, 4, 5 }
 
