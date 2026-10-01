@@ -1,0 +1,56 @@
+#! /usr/bin/env ruby
+# frozen_string_literal: true
+
+# Save as `benchmark`, then `chmod 755 benchmark`, and run as `./benchmark`.
+
+require "bundler/inline"
+
+gemfile do
+  source "https://rubygems.org"
+  gem "benchmark-ips"
+  gem "initable"
+  gem "opt_struct", path: ".."
+  gem "ostruct"
+end
+
+Warning[:performance] = false
+
+require "ostruct"
+
+DataDemo = Data.define :a, :b, :c, :d, :e
+StructDemo = Struct.new :a, :b, :c, :d, :e
+
+ClassDemo = Class.new do
+  attr_reader :a, :b, :c, :d, :e
+
+  def initialize a:, b:, c:, d:, e:
+    @a = a
+    @b = b
+    @c = c
+    @d = d
+    @e = e
+  end
+end
+
+InitableKeyDemo = Class.new { include Initable[%i[key a], %i[key b], %i[key c], %i[key d], %i[key e]] }
+InitablePosDemo = Class.new { include Initable[%i[req a], %i[req b], %i[req c], %i[req d], %i[req e]] }
+OptStructKeyDemo = OptStruct.new a: nil, b: nil, c: nil, d: nil, e: nil
+OptStructPosDemo = OptStruct.new :a, :b, :c, :d, :e
+
+Benchmark.ips do |benchmark|
+  benchmark.config time: 5, warmup: 2
+
+  # benchmark.report("Array") { [1, 2, 3, 4, 5] }
+  # benchmark.report("Hash") { {a: 1, b: 2, c: 3, d: 4, e: 5} }
+  benchmark.report("Data") { DataDemo[a: 1, b: 2, c: 3, d: 4, e: 5] }
+  benchmark.report("StructKey") { StructDemo[a: 1, b: 2, c: 3, d: 4, e: 5] }
+  benchmark.report("StructPos") { StructDemo.new(1, 2, 3, 4, 5) }
+  benchmark.report("OpenStruct") { OpenStruct.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("Class") { ClassDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("InitableKey") { InitableKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("InitablePos") { InitablePosDemo.new 1, 2, 3, 4, 5 }
+  benchmark.report("OptStructKey") { OptStructKeyDemo.new a: 1, b: 2, c: 3, d: 4, e: 5 }
+  benchmark.report("OptStructPos") { OptStructPosDemo.new 1, 2, 3, 4, 5 }
+
+  benchmark.compare!
+end
